@@ -1,0 +1,30 @@
+# Servicio en la nube 1: GitHub Actions.
+# En cada cambio construye las imagenes, ejecuta las pruebas, levanta los dos
+# contenedores y ejecuta la operacion de ejemplo.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  integracion:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descarga del codigo
+        uses: actions/checkout@v4
+
+      - name: Construccion
+        run: docker compose build
+
+      - name: Pruebas
+        run: docker compose run --rm --no-deps web python -m pytest -q
+
+      - name: Puesta en marcha
+        run: |
+          docker compose up -d
+          sh ci/verificar.sh
+
+      - name: Registros (solo si falla)
+        if: failure()
+        run: docker compose logs --tail 30
