@@ -1,5 +1,7 @@
 # Levanta los dos contenedores y la red que los comunica:
 #   docker compose up -d --build
+name: control-asistencia-ci
+
 services:
   db:
     build: ./db
@@ -19,7 +21,10 @@ services:
       retries: 10
 
   web:
-    build: ./web
+    build:
+      context: ./web
+      secrets:
+        - ca_cert
     container_name: asistencia_web
     environment:
       DB_HOST: db
@@ -42,3 +47,9 @@ networks:
 
 volumes:
   datos_db:
+
+# Certificado opcional para la construccion (ver README, "Problemas conocidos").
+# Por defecto apunta a un archivo vacio y no tiene efecto.
+secrets:
+  ca_cert:
+    file: ${CA_CERT_FILE:-./ci/sin-certificado.pem}

@@ -1,0 +1,35 @@
+# Jenkins en un contenedor, con acceso al motor de Docker del equipo.
+#   cd jenkins
+#   cp .env.example .env      # y escriba una clave para el administrador
+#   docker compose up -d --build
+# Luego abra http://localhost:8080
+name: jenkins-ci
+
+services:
+  jenkins:
+    build:
+      context: .
+      secrets:
+        - ca_cert
+    container_name: jenkins_ci
+    user: root   # necesario para usar el socket de Docker del equipo
+    ports:
+      - "${JENKINS_PORT:-8080}:8080"
+    environment:
+      JENKINS_ADMIN_ID: ${JENKINS_ADMIN_ID:-admin}
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?Defina JENKINS_ADMIN_PASSWORD en jenkins/.env}
+      REPO_URL: ${REPO_URL:-https://github.com/andresno21-coder/control-asistencia-ci.git}
+      REPO_BRANCH: ${REPO_BRANCH:-main}
+      CA_CERT_FILE: /certs/ca.pem
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CA_CERT_FILE:-../ci/sin-certificado.pem}:/certs/ca.pem:ro
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
+
+secrets:
+  ca_cert:
+    file: ${CA_CERT_FILE:-../ci/sin-certificado.pem}
