@@ -16,6 +16,13 @@ jobs:
   - script: >
       pipelineJob('control-asistencia-ci') {
         description('Construye, prueba y levanta los dos contenedores del proyecto en cada cambio del repositorio.')
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM { scmpoll_spec('H/2 * * * *') }
+            }
+          }
+        }
         definition {
           cpsScm {
             scm {

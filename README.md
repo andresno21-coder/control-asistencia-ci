@@ -4,7 +4,9 @@ Proyecto grupal del módulo **Énfasis Profesional I (Integración Continua)** �
 
 Aplicación web que registra la **hora de entrada** y la **hora de salida** de una persona junto con la **ubicación** (latitud y longitud) desde la que marcó.
 
-**Entrega 1 (semana 3):** proyecto en GitHub y dos contenedores Docker comunicados entre sí.
+- **Entrega 1 (semana 3):** proyecto en GitHub y dos contenedores Docker comunicados entre sí.
+- **Entrega 2 (semana 5):** características requeridas para implementar Jenkins.
+- **Entrega 3 (semanas 7 y 8):** plataforma integrada con Jenkins y servicios de integración continua en la nube.
 
 | Contenedor | Imagen base | Función | Puerto |
 |---|---|---|---|
@@ -71,21 +73,59 @@ docker exec asistencia_web python -m pytest -q                # pruebas unitaria
 
 `/health` responde `"estado": "ok"` solo si el contenedor web logró consultar al contenedor de base de datos.
 
+## Integración continua
+
+Cada cambio que llega al repositorio se construye y se prueba de forma automática. Todas las herramientas ejecutan los mismos pasos: construir las dos imágenes, ejecutar las pruebas, levantar los dos contenedores y hacer la operación de ejemplo (`ci/verificar.sh`: marca una entrada y una salida por la API y comprueba que la jornada quedó en la base de datos).
+
+| Herramienta | Tipo | Archivo de configuración | Cuándo se ejecuta |
+|---|---|---|---|
+| Jenkins | Servidor propio (contenedor) | `Jenkinsfile` y carpeta `jenkins/` | Revisa el repositorio cada dos minutos |
+| GitHub Actions | Servicio en la nube | `.github/workflows/ci.yml` | En cada push y pull request |
+| Semaphore | Servicio en la nube | `.semaphore/semaphore.yml` (rama `ci/semaphore`) | En cada push |
+
+Travis CI y Codeship, las herramientas de referencia del módulo, no se usaron: Codeship fue descontinuado por CloudBees en enero de 2026 y Travis CI exige un plan de pago. Se reemplazaron por GitHub Actions y Semaphore.
+
+### Levantar Jenkins
+
+```bash
+cd jenkins
+cp .env.example .env        # escriba la clave del administrador; .env no se sube al repositorio
+docker compose up -d --build
+```
+
+Abra <http://localhost:8080> e ingrese con el usuario y la clave de `jenkins/.env`. La tarea `control-asistencia-ci` ya está creada (configuración como código en `jenkins/casc.yaml`) y construye sola cuando hay un commit nuevo en `main`.
+
+Jenkins usa el motor de Docker del equipo a través del socket, así que los contenedores que levanta son los mismos `asistencia_web` y `asistencia_db`.
+
+### Demostración
+
+1. Haga un cambio pequeño, por ejemplo un texto de la página en `web/app.py`, y súbalo con `git push`.
+2. En la pestaña **Actions** de GitHub aparece una ejecución nueva de inmediato.
+3. En Jenkins, antes de dos minutos, aparece una construcción nueva iniciada por «SCM change».
+4. Al terminar, la aplicación en <http://localhost:8085> ya tiene el cambio.
+
+Si una prueba falla, la construcción queda en rojo y Jenkins no reemplaza la versión que está funcionando.
+
 ## Estructura
 
 ```
 control-asistencia-ci/
 ├── docker-compose.yml     # orquesta los dos contenedores y la red
+├── Jenkinsfile            # flujo de Jenkins
+├── .github/workflows/     # flujo de GitHub Actions
 ├── .env.example           # variables de entorno de ejemplo
+├── ci/                    # verificación común a las herramientas
+├── jenkins/               # Jenkins en contenedor (imagen, complementos, configuración)
 ├── web/                   # contenedor 1: aplicación
 │   ├── Dockerfile
 │   ├── app.py
 │   ├── requirements.txt
+│   ├── scripts/operacion_ejemplo.py
 │   └── tests/test_app.py
 ├── db/                    # contenedor 2: base de datos
 │   ├── Dockerfile
 │   └── init.sql
-└── docs/                  # documento de la entrega y evidencias
+└── docs/                  # documentos de las entregas y evidencias
 ```
 
 ## Detener y limpiar
@@ -101,23 +141,12 @@ La ubicación de una persona es un dato personal. Antes de usar la aplicación c
 
 ## Problemas conocidos
 
-**`CERTIFICATE_VERIFY_FAILED` al construir la imagen web.** Ocurre en equipos donde un antivirus o proxy corporativo inspecciona el tráfico HTTPS: `pip` no reconoce el certificado con el que el antivirus vuelve a firmar la conexión. Solución: crear un archivo local `docker-compose.override.yml` (está en `.gitignore`) que entregue ese certificado a la construcción como *secret*:
+**`CERTIFICATE_VERIFY_FAILED` al construir las imágenes.** Ocurre en equipos donde un antivirus o proxy corporativo inspecciona el tráfico HTTPS: `pip` no reconoce el certificado con el que el antivirus vuelve a firmar la conexión. Solución: indicar la ruta de ese certificado en la variable `CA_CERT_FILE` del archivo `.env` (y de `jenkins/.env` para Jenkins). Los archivos `.env` están en `.gitignore`.
 
-```yaml
-services:
-  web:
-    build:
-      context: ./web
-      secrets:
-        - ca_cert
-secrets:
-  ca_cert:
-    file: C:/ruta/al/certificado.pem
+```
+CA_CERT_FILE=C:/ruta/al/certificado.pem
 ```
 
-El certificado solo se usa durante `pip install`; no queda guardado en la imagen.
+El certificado se entrega a la construcción como *secret*: solo se usa durante la instalación de dependencias y no queda guardado en la imagen. Si la variable no existe se usa un archivo vacío (`ci/sin-certificado.pem`), que es lo que ocurre en los servicios en la nube.
 
-## Próximas entregas
-
-- **Entrega 2 (semana 5):** Jenkins como gestor de operaciones.
-- **Entrega 3 (semanas 7 y 8):** integración completa con Jenkins, Travis CI y Codeship.
+**Jenkins no inicia la construcción después de recrear su contenedor.** El sondeo compara contra la última rama construida. Ejecute una construcción manual sobre `main`; las siguientes se inician solas.
