@@ -1,0 +1,20 @@
+# Servicio en la nube 2: Semaphore.
+# En cada cambio construye las imagenes, ejecuta las pruebas, levanta los dos
+# contenedores y ejecuta la operacion de ejemplo.
+version: v1.0
+name: CI Control de asistencia
+agent:
+  machine:
+    type: f1-standard-2
+    os_image: ubuntu2204
+blocks:
+  - name: Integracion
+    task:
+      jobs:
+        - name: Construir, probar y levantar
+          commands:
+            - checkout
+            - docker compose build
+            - docker compose run --rm --no-deps web python -m pytest -q
+            - docker compose up -d
+            - sh ci/verificar.sh
