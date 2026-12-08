@@ -1,0 +1,31 @@
+# Configuracion de Jenkins como codigo: usuario administrador y tarea del proyecto.
+jenkins:
+  systemMessage: "Jenkins del proyecto Control de asistencia (Integracion Continua)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+jobs:
+  - script: >
+      pipelineJob('control-asistencia-ci') {
+        description('Construye, prueba y levanta los dos contenedores del proyecto en cada cambio del repositorio.')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${REPO_URL}') }
+                branch('*/${REPO_BRANCH}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
