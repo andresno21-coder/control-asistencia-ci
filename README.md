@@ -81,7 +81,7 @@ Cada cambio que llega al repositorio se construye y se prueba de forma automáti
 |---|---|---|---|
 | Jenkins | Servidor propio (contenedor) | `Jenkinsfile` y carpeta `jenkins/` | Revisa el repositorio cada dos minutos |
 | GitHub Actions | Servicio en la nube | `.github/workflows/ci.yml` | En cada push y pull request |
-| Semaphore | Servicio en la nube | `.semaphore/semaphore.yml` (rama `ci/semaphore`) | En cada push |
+| Semaphore | Servicio en la nube | `.semaphore/semaphore.yml` | En cada push |
 
 Travis CI y Codeship, las herramientas de referencia del módulo, no se usaron: Codeship fue descontinuado por CloudBees en enero de 2026 y Travis CI exige un plan de pago. Se reemplazaron por GitHub Actions y Semaphore.
 
@@ -100,7 +100,7 @@ Jenkins usa el motor de Docker del equipo a través del socket, así que los con
 ### Demostración
 
 1. Haga un cambio pequeño, por ejemplo un texto de la página en `web/app.py`, y súbalo con `git push`.
-2. En la pestaña **Actions** de GitHub aparece una ejecución nueva de inmediato.
+2. En la pestaña **Actions** de GitHub y en el proyecto de Semaphore aparece una ejecución nueva de inmediato.
 3. En Jenkins, antes de dos minutos, aparece una construcción nueva iniciada por «SCM change».
 4. Al terminar, la aplicación en <http://localhost:8085> ya tiene el cambio.
 
