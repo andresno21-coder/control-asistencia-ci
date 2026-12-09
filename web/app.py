@@ -181,7 +181,7 @@ def formato_duracion(segundos):
     if segundos is None or segundos < 0:
         return ""
     horas, resto = divmod(int(segundos), 3600)
-    return f"{horas} h {resto // 60} min"
+    return f"{horas} h {resto // 60:02d} min"
 
 
 def enlace_mapa(latitud, longitud):
