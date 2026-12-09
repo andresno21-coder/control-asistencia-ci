@@ -56,7 +56,7 @@ PAGINA = """
   </style>
 </head>
 <body>
-  <h1>Control de asistencia</h1>
+  <h1>Control de asistencia - Sustentación</h1>
   <div>Registro de hora de entrada y hora de salida con ubicación.</div>
   <div class="caja">
     <b>Contenedor web:</b> {{ web_host }}<br>
